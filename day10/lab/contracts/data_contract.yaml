@@ -1,0 +1,67 @@
+# Data contract — Lab Day 10 (tiếp nối artifact CS + IT Helpdesk)
+
+version: "1.0"
+dataset: "kb_chunk_export"
+owner_team: "CS + IT Helpdesk Data Platform"
+
+schema_cleaned:
+  chunk_id:
+    type: string
+    required: true
+    description: "ID ổn định sau clean (hash doc_id + chunk_text + seq)"
+  doc_id:
+    type: string
+    required: true
+    description: "Khóa logic tài liệu nguồn (vd policy_refund_v4)"
+  chunk_text:
+    type: string
+    required: true
+    constraints:
+      min_length: 8
+  effective_date:
+    type: date
+    required: true
+  exported_at:
+    type: datetime
+    required: true
+
+quality_rules:
+  - id: "no_duplicate_chunk_text"
+    severity: "warn"
+  - id: "no_stale_refund_window"
+    description: "Không được để chunk policy refund chứa cửa sổ 14 ngày (lệch so với v4 = 7 ngày)"
+    severity: "halt"
+  - id: "all_required_doc_ids_present"
+    description: "Sau clean phải có đủ 5 nguồn canonical"
+    severity: "halt"
+  - id: "no_noisy_content_marker"
+    description: "Không để tiền tố noisy export trong cleaned"
+    severity: "halt"
+
+freshness:
+  measured_at: "publish"
+  sla_hours: 24
+  alert_channel: "slack:#data-pipeline-alerts"
+
+canonical_sources:
+  - path: "data/docs/policy_refund_v4.txt"
+    doc_id: "policy_refund_v4"
+  - path: "data/docs/sla_p1_2026.txt"
+    doc_id: "sla_p1_2026"
+  - path: "data/docs/it_helpdesk_faq.txt"
+    doc_id: "it_helpdesk_faq"
+  - path: "data/docs/hr_leave_policy.txt"
+    doc_id: "hr_leave_policy"
+  - path: "data/docs/access_control_sop.txt"
+    doc_id: "access_control_sop"
+
+allowed_doc_ids:
+  - policy_refund_v4
+  - sla_p1_2026
+  - it_helpdesk_faq
+  - hr_leave_policy
+  - access_control_sop
+
+policy_versioning:
+  hr_leave_min_effective_date: "${HR_LEAVE_MIN_EFFECTIVE_DATE:-2026-01-01}"
+  sla_min_effective_date: "${SLA_MIN_EFFECTIVE_DATE:-2026-01-01}"
